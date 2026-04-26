@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>终止内耗 · 红色便签</title>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas"></script>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #111;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  padding-top: 40px;
+}
+
+.container {
+  width: 340px;
+  text-align: center;
+}
+
+textarea {
+  width: 100%;
+  height: 90px;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+
+button {
+  margin: 5px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.generate { background: #ff4d4f; color: white; }
+.action { background: #faad14; }
+.save { background: #52c41a; }
+
+.card {
+  margin-top: 20px;
+  padding: 20px;
+  background: #a8071a;
+  border-radius: 12px;
+  text-align: left;
+  line-height: 1.6;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.quote {
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+.actionText {
+  font-size: 14px;
+  opacity: 0.9;
+  border-top: 1px solid rgba(255,255,255,0.3);
+  padding-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>终止内耗</h2>
+
+  <textarea id="input" placeholder="写下你的情况和情绪..."></textarea>
+
+  <br>
+  <button class="generate" onclick="generateQuote()">生成金句</button>
+  <button class="action" onclick="generateAction()">下一步行动</button>
+  <button class="save" onclick="saveCard()">保存图片</button>
+
+  <div id="card" class="card" style="display:none;">
+    <div class="quote" id="quote"></div>
+    <div class="actionText" id="action"></div>
+  </div>
+</div>
+
+<script>
+
+const API_KEY = "你的API_KEY";
+
+// fallback 语录（防止API失败）
+const fallbackQuotes = [
+  "世界上怕就怕“认真”二字。",
+  "星星之火，可以燎原。",
+  "实践是检验真理的唯一标准。"
+];
+
+async function generateQuote() {
+  const text = document.getElementById("input").value;
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + API_KEY
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "你是一个擅长用毛选风格语言激励人的助手，输出简短有力量的一句话，不超过30字。"
+          },
+          {
+            role: "user",
+            content: text
+          }
+        ]
+      })
+    });
+
+    const data = await res.json();
+    const quote = data.choices[0].message.content;
+
+    showCard(quote);
+
+  } catch (e) {
+    // fallback
+    const quote = fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+    showCard(quote);
+  }
+}
+
+function generateAction() {
+  const actions = [
+    "👉 现在立刻做 1 分钟",
+    "👉 写下第一步，然后执行",
+    "👉 把任务缩小到最简单",
+    "👉 只做最重要的一件事",
+    "👉 站起来，开始行动"
+  ];
+
+  document.getElementById("action").innerText =
+    actions[Math.floor(Math.random() * actions.length)];
+}
+
+function showCard(quote) {
+  document.getElementById("card").style.display = "block";
+  document.getElementById("quote").innerText = quote;
+}
+
+function saveCard() {
+  const card = document.getElementById("card");
+
+  html2canvas(card).then(canvas => {
+    const link = document.createElement("a");
+    link.download = "note.png";
+    link.href = canvas.toDataURL();
+    link.click();
+  });
+}
+
+</script>
+
+</body>
+</html>
